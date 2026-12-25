@@ -1,0 +1,58 @@
+[
+  {
+    "type": "RiskProfileAttentionLayer",
+    "prefix": "layer_1",
+    "activation": "relu"
+  },
+  {
+    "type": "Dense",
+    "prefix": "layer_2",
+    "activation": "linear",
+    "has_bias": true
+  },
+  {
+    "type": "BatchNormalization",
+    "prefix": "layer_3",
+    "epsilon": 0.001
+  },
+  {
+    "type": "Activation",
+    "activation": "relu"
+  },
+  {
+    "type": "Dense",
+    "prefix": "layer_6",
+    "activation": "linear",
+    "has_bias": true
+  },
+  {
+    "type": "BatchNormalization",
+    "prefix": "layer_7",
+    "epsilon": 0.001
+  },
+  {
+    "type": "Activation",
+    "activation": "relu"
+  },
+  {
+    "type": "Dense",
+    "prefix": "layer_10",
+    "activation": "linear",
+    "has_bias": true
+  },
+  {
+    "type": "BatchNormalization",
+    "prefix": "layer_11",
+    "epsilon": 0.001
+  },
+  {
+    "type": "Activation",
+    "activation": "relu"
+  },
+  {
+    "type": "Dense",
+    "prefix": "layer_13",
+    "activation": "softmax",
+    "has_bias": true
+  }
+]
