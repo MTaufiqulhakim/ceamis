@@ -361,7 +361,9 @@ export default function HistoryPage() {
                 </div>
               </div>
               <p style={{ fontSize: "0.95rem", color: "var(--color-navy)", margin: 0, lineHeight: 1.5, fontWeight: 700 }}>
-                "{t("dashboard.history.mockInsight").replace(/^"|"$/g, '')}"
+                {topCategories.length > 0
+                  ? `"Pengeluaran paling sering ada di kategori ${translateCategoryName(topCategories[0].name, t)} (${topCategories[0].count} transaksi). Pantau terus supaya anggaran tetap aman!"`
+                  : `"Belum ada pengeluaran yang tercatat. Catat transaksimu supaya CAMI bisa menganalisis pola belanjamu!"`}
               </p>
             </div>
           </div>

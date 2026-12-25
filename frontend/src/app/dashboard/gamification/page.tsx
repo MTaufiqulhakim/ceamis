@@ -25,6 +25,7 @@ export default function GamificationPage() {
   const { t } = useLanguage();
   const { userData, updateUserData } = useUser();
   const [badges, setBadges] = useState<any[]>([]);
+  const [isLoadingBadges, setIsLoadingBadges] = useState(true);
 
   useEffect(() => {
     const fetchBadges = async () => {
@@ -42,6 +43,8 @@ export default function GamificationPage() {
         }
       } catch (error) {
         console.error("Failed to load badges:", error);
+      } finally {
+        setIsLoadingBadges(false);
       }
     };
     fetchBadges();
@@ -118,7 +121,7 @@ export default function GamificationPage() {
                   <div className="progress-brutal__label" style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-white)" }}>{userData.xp.toLocaleString("id-ID")} / {nextLevelXp.toLocaleString("id-ID")} XP</div>
                 </div>
                 <p style={{ marginTop: "1rem", fontSize: "0.9375rem", color: "var(--color-navy)", fontWeight: 600, margin: "1rem 0 0 0" }}>
-                  {t("dashboard.gamification.collectMoreXp")} <span style={{ color: "var(--color-orange)", fontWeight: 800 }}>{remaining.toLocaleString("id-ID")} XP</span> {t("dashboard.gamification.moreXpToReach")} {t("dashboard.gamification.level")} {userData.level + 1}!
+                  {t("dashboard.gamification.collectMoreXp")} <span style={{ color: "var(--color-orange)", fontWeight: 800 }}>{Math.max(0, remaining).toLocaleString("id-ID")}</span> {t("dashboard.gamification.moreXpToReach")} {t("dashboard.gamification.level")} {userData.level + 1}!
                 </p>
               </>
             );
@@ -137,8 +140,10 @@ export default function GamificationPage() {
               {userData.unlockedBadges?.length || 0} / {badges.length} diraih
             </span>
           </div>
-          {badges.length === 0 ? (
+          {isLoadingBadges ? (
             <div style={{ textAlign: "center", padding: "3rem", color: "var(--color-text-muted)" }}>Memuat badge...</div>
+          ) : badges.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "3rem", color: "var(--color-text-muted)", fontWeight: 700 }}>Belum ada badge yang tersedia saat ini.</div>
           ) : (
             <div
               className="stagger-children"

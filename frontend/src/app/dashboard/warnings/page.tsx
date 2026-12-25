@@ -23,6 +23,7 @@ import { useToast } from "@/components/ui/Toast";
 import GuestLockOverlay from "@/components/ui/GuestLockOverlay";
 import { aiApi, onboardingApi, warningsApi, Warning, RecommendationResult } from "@/lib/api";
 import { computeTransactionMetrics } from "@/lib/financialMetrics";
+import { formatGoalLabel } from "@/lib/textFormat";
 import { getDebts, getTargets } from "@/app/dashboard/planning/actions";
 
 export default function WarningsPage() {
@@ -50,11 +51,11 @@ export default function WarningsPage() {
         ]);
         debts = Array.isArray(fetchedDebts) ? fetchedDebts : [];
         if (Array.isArray(fetchedTargets) && fetchedTargets.length > 0) {
-          activeGoals = fetchedTargets.map((g: any) => String(g.name)).filter(Boolean);
+          activeGoals = fetchedTargets.map((g: any) => formatGoalLabel(String(g.name))).filter(Boolean);
         } else {
           const ob = await onboardingApi.get(userData.id).catch(() => null);
           if (ob && Array.isArray(ob.goals)) {
-            activeGoals = ob.goals.filter(Boolean);
+            activeGoals = ob.goals.map((g: string) => formatGoalLabel(g)).filter(Boolean);
           }
         }
       } catch {

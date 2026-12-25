@@ -8,16 +8,19 @@ interface GuestContextType {
   role: AppRole;
   setRole: (role: AppRole) => void;
   isGuest: boolean;
+  isGuestReady: boolean;
 }
 
 const GuestContext = createContext<GuestContextType | undefined>(undefined);
 
 export function GuestProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<AppRole>("user");
+  const [isGuestReady, setIsGuestReady] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("ceamis_role") as AppRole | null;
     if (saved === "guest" || saved === "user") setRoleState(saved);
+    setIsGuestReady(true);
   }, []);
 
   const setRole = (r: AppRole) => {
@@ -26,7 +29,7 @@ export function GuestProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <GuestContext.Provider value={{ role, setRole, isGuest: role === "guest" }}>
+    <GuestContext.Provider value={{ role, setRole, isGuest: role === "guest", isGuestReady }}>
       {children}
     </GuestContext.Provider>
   );

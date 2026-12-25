@@ -486,3 +486,16 @@ ALTER TABLE "EducationPage" ADD CONSTRAINT "EducationPage_moduleId_fkey" FOREIGN
 -- AddForeignKey
 ALTER TABLE "EducationQuiz" ADD CONSTRAINT "EducationQuiz_moduleId_fkey" FOREIGN KEY ("moduleId") REFERENCES "EducationModule"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- Seed default 8 gamification badges (idempotent)
+INSERT INTO public."GamificationBadge" ("id", "name", "desc", "icon", "requirementType", "requirementValue", "xp", "color", "updatedAt")
+VALUES
+  ('firstStep',   'Langkah Pertama', 'Catat transaksi pertamamu',         'Target', 'transaction_count', 1,  100,  'lime',   NOW()),
+  ('onFire',      'Semangat!',       'Aktif 3 hari berturut-turut',       'Flame',  'login_streak',      3,  150,  'orange', NOW()),
+  ('consistent',  'Konsisten',       'Aktif 7 hari berturut-turut',       'Zap',    'login_streak',      7,  300,  'purple', NOW()),
+  ('champion',    'Sang Juara',      'Aktif 30 hari berturut-turut',      'Trophy', 'login_streak',      30, 500,  'lime',   NOW()),
+  ('aiExplorer',  'Penjelajah AI',   'Baca 5 Wawasan AI',                 'Star',   'ai_insight',        5,  200,  'purple', NOW()),
+  ('hematMaster', 'Master Hemat',    'Tekan pengeluaran hingga 20%',      'Shield', 'budget_kept',       20, 400,  'lime',   NOW()),
+  ('bookworm',    'Rajin Belajar',   'Selesaikan 3 modul edukasi',        'Medal',  'module_completed',  3,  250,  'orange', NOW()),
+  ('legendary',   'Legendaris',      'Kumpulkan semua badge',             'Trophy', 'badge_count',       7,  1000, 'purple', NOW())
+ON CONFLICT ("id") DO NOTHING;
+

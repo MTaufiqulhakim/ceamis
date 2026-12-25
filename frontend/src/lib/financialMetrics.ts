@@ -31,6 +31,92 @@ export interface ComputedTransactionMetrics {
 
 const UNPAID_LIABILITY_TYPES = new Set(['utang', 'hutang', 'payable']);
 const PAID_STATUSES = new Set(['lunas', 'paid']);
+const DEBT_INFLOW_CATEGORIES = new Set(['pinjaman masuk', 'utang masuk', 'loan received']);
+const LOAN_OUTFLOW_CATEGORIES = new Set(['piutang keluar', 'loan given', 'uang yang dipinjamkan']);
+
+export function isDebtInflowCategory(category?: string | null): boolean {
+  return DEBT_INFLOW_CATEGORIES.has(String(category || '').trim().toLowerCase());
+}
+
+export function isLoanOutflowCategory(category?: string | null): boolean {
+  return LOAN_OUTFLOW_CATEGORIES.has(String(category || '').trim().toLowerCase());
+}
+
+export interface ReportSummary {
+  income: number;
+  expense: number;
+  savings: number;
+  savingsRate: string;
+  debtInflow: number;
+  loanOutflow: number;
+}
+
+/**
+ * Summarizes monthly report cashflow while keeping debt proceeds ("Pinjaman Masuk")
+ * and outgoing loans ("Piutang Keluar") separate from earned income and savings rate.
+ */
+export function computeReportSummary(transactions: MetricTransaction[]): ReportSummary {
+  let income = 0;
+  let expense = 0;
+  let debtInflow = 0;
+  let loanOutflow = 0;
+
+  for (const tx of transactions) {
+    const amt = Number(tx.amount || 0);
+    if (!Number.isFinite(amt) || amt <= 0) continue;
+
+    if (tx.type === 'pemasukan') {
+      if (isDebtInflowCategory(tx.category)) {
+        debtInflow += amt;
+      } else {
+        income += amt;
+      }
+    } else if (tx.type === 'pengeluaran') {
+      if (isLoanOutflowCategory(tx.category)) {
+        loanOutflow += amt;
+      } else {
+        expense += amt;
+      }
+    }
+  }
+
+  const savings = income - expense;
+  const savingsRate = income > 0 ? ((savings / income) * 100).toFixed(1) : '0';
+
+  return {
+    income,
+    expense,
+    savings,
+    savingsRate,
+    debtInflow,
+    loanOutflow,
+  };
+}
+
+export interface HealthScoreComponentSnapshot {
+  health_score?: number;
+  health_label?: string;
+  component_scores?: {
+    saving_rate?: { raw?: number };
+    wants_ratio?: { raw?: number };
+    dti_ratio?: { raw?: number };
+  };
+}
+
+export function resolveDashboardInsightMetrics(
+  healthRes: HealthScoreComponentSnapshot | null | undefined,
+  localMetrics: { savingRate: number; wantsRatio: number; dtiRatio: number },
+): { savingRate: number; wantsRatio: number; dtiRatio: number } {
+  const srRaw = healthRes?.component_scores?.saving_rate?.raw;
+  const wrRaw = healthRes?.component_scores?.wants_ratio?.raw;
+  const dtiRaw = healthRes?.component_scores?.dti_ratio?.raw;
+
+  return {
+    savingRate: typeof srRaw === 'number' && Number.isFinite(srRaw) ? srRaw : localMetrics.savingRate,
+    wantsRatio: typeof wrRaw === 'number' && Number.isFinite(wrRaw) ? wrRaw : localMetrics.wantsRatio,
+    dtiRatio: typeof dtiRaw === 'number' && Number.isFinite(dtiRaw) ? dtiRaw : localMetrics.dtiRatio,
+  };
+}
 
 export function isUnpaidLiability(debt: MetricDebt): boolean {
   const debtType = String(debt?.type || '').trim().toLowerCase();
@@ -90,12 +176,20 @@ export function computeTransactionMetrics(
   debts?: MetricDebt[] | null,
   fallbackIncome = 0,
 ): ComputedTransactionMetrics {
-  const totalIncome = transactions
+  const rawIncome = transactions
     .filter((tx) => tx.type === 'pemasukan')
     .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
 
-  const totalExpense = transactions
+  const rawExpense = transactions
     .filter((tx) => tx.type === 'pengeluaran')
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+
+  const totalIncome = transactions
+    .filter((tx) => tx.type === 'pemasukan' && !isDebtInflowCategory(tx.category))
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+
+  const totalExpense = transactions
+    .filter((tx) => tx.type === 'pengeluaran' && !isLoanOutflowCategory(tx.category))
     .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
 
   let totalNeeds = 0;
@@ -106,7 +200,7 @@ export function computeTransactionMetrics(
   const breakdown: Record<string, number> = {};
 
   for (const tx of transactions) {
-    if (tx.type !== 'pengeluaran') continue;
+    if (tx.type !== 'pengeluaran' || isLoanOutflowCategory(tx.category)) continue;
     const amt = Number(tx.amount || 0);
     expenseCount += 1;
     if (tx.tag) taggedCount += 1;
@@ -119,7 +213,7 @@ export function computeTransactionMetrics(
   }
 
   const effectiveIncome = totalIncome > 0 ? totalIncome : fallbackIncome;
-  const sisaSaldo = totalIncome - totalExpense;
+  const sisaSaldo = rawIncome - rawExpense;
   const savingsRatioPct =
     effectiveIncome > 0
       ? Math.max(0, Math.min(100, ((effectiveIncome - totalExpense) / effectiveIncome) * 100))

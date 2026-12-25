@@ -403,7 +403,7 @@ export default function ProfilePage() {
               margin: "1rem 0 0 0",
             }}
           >
-            {t("dashboard.profile.collectMore1")} <span style={{ color: "var(--color-orange)", fontWeight: 800 }}>{(userData.level * 1000) - userData.xp} {t("dashboard.profile.xp")}</span> {t("dashboard.profile.collectMore2")}{" "}
+            {t("dashboard.profile.collectMore1")} <span style={{ color: "var(--color-orange)", fontWeight: 800 }}>{Math.max(0, (userData.level * 1000) - userData.xp).toLocaleString("id-ID")}</span> {t("dashboard.profile.collectMore2")}{" "}
             {t("dashboard.profile.level")} {userData.level + 1}!
           </p>
         </div>

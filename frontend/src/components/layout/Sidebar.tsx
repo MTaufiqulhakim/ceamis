@@ -65,9 +65,12 @@ export default function Sidebar({ isOpen = true }: { isOpen?: boolean }) {
   const supabase = createClient();
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    clearUserStorage();
-    router.push("/");
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } finally {
+      clearUserStorage();
+      router.replace("/");
+    }
   };
   const warningTriggered = userData.warningTriggered;
   const healthScore = userData.healthScore;

@@ -9,14 +9,26 @@ import { TransactionProvider } from "@/context/TransactionContext";
 import { UserProvider, useUser } from "@/context/UserContext";
 import { GuestProvider, useGuest } from "@/context/GuestContext";
 import { onboardingApi } from "@/lib/api";
+import { shouldRedirectFromDashboard } from "@/lib/authGuard";
 
 function OnboardingGuard({ children }: { children: React.ReactNode }) {
   const { userData, isLoadingUser } = useUser();
-  const { isGuest } = useGuest();
+  const { isGuest, isGuestReady } = useGuest();
   const router = useRouter();
 
+  const needsAuthRedirect = shouldRedirectFromDashboard({
+    isGuest,
+    isGuestReady,
+    isLoadingUser,
+    userId: userData.id,
+  });
+
   useEffect(() => {
-    if (isLoadingUser || isGuest) return;
+    if (needsAuthRedirect) {
+      router.replace("/auth");
+      return;
+    }
+    if (!isGuestReady || isLoadingUser || isGuest) return;
     
     if (userData.id) {
       const checkOnboardingDate = async () => {
@@ -42,7 +54,11 @@ function OnboardingGuard({ children }: { children: React.ReactNode }) {
       
       checkOnboardingDate();
     }
-  }, [userData.id, isLoadingUser, isGuest, router, userData.onboardingCompleted]);
+  }, [needsAuthRedirect, userData.id, isLoadingUser, isGuest, isGuestReady, router, userData.onboardingCompleted]);
+
+  if (needsAuthRedirect) {
+    return null;
+  }
 
   return <>{children}</>;
 }

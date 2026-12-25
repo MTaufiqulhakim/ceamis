@@ -22,7 +22,8 @@ import { useTransactions } from "@/context/TransactionContext";
 import { useUser } from "@/context/UserContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { aiApi } from "@/lib/api";
-import { computeTransactionMetrics } from "@/lib/financialMetrics";
+import { computeTransactionMetrics, resolveDashboardInsightMetrics } from "@/lib/financialMetrics";
+import { parseInlineBold } from "@/lib/textFormat";
 import { translateCategoryName, translateTransactionDesc, translateClusterLabel } from "@/lib/translateCategory";
 
 interface FeatureCard {
@@ -120,9 +121,14 @@ export default function DashboardPage() {
           if (healthRes && typeof healthRes.health_score === "number") {
             currentHealthScore = healthRes.health_score;
             currentHealthLabel = healthRes.health_label ?? "Cukup";
-            currentSavingRate  = savingsRatio / 100;
-            currentWantsRatio  = wantsRatioPct / 100;
-            computedDtiRatio   = healthRes.component_scores?.dti_ratio?.raw ?? 0;
+            const synced = resolveDashboardInsightMetrics(healthRes, {
+              savingRate: savingsRatio / 100,
+              wantsRatio: wantsRatioPct / 100,
+              dtiRatio: 0,
+            });
+            currentSavingRate  = synced.savingRate;
+            currentWantsRatio  = synced.wantsRatio;
+            computedDtiRatio   = synced.dtiRatio;
             // Sync ke UserContext & Supabase (via setter)
             setHealthScore(healthRes.health_score, healthRes.warning_triggered ?? false);
           }
@@ -158,12 +164,12 @@ export default function DashboardPage() {
             setInsight(insightRes.ai_insight);
           } else {
             // Fallback dinamis dari data lokal
-            setInsight(buildLocalInsight(currentHealthScore, currentHealthLabel, persona, savingsRatio, wantsRatioPct, mostSpentCategory));
+            setInsight(buildLocalInsight(currentHealthScore, currentHealthLabel, persona, currentSavingRate * 100, currentWantsRatio * 100, mostSpentCategory));
           }
         } catch (e) {
           console.warn("[Dashboard] Dashboard Insight LLM gagal, pakai fallback lokal:", e);
           // Fallback dinamis — tetap personal, tidak statis
-          setInsight(buildLocalInsight(currentHealthScore, currentHealthLabel, persona, savingsRatio, wantsRatioPct, mostSpentCategory));
+          setInsight(buildLocalInsight(currentHealthScore, currentHealthLabel, persona, currentSavingRate * 100, currentWantsRatio * 100, mostSpentCategory));
         }
       } catch (e) {
         console.error("[Dashboard] fetchAiData error:", e);
@@ -549,8 +555,18 @@ export default function DashboardPage() {
                   <Sparkles size={14} /> INSIGHT CAMI
                 </div>
               </div>
-              <p style={{ fontSize: "0.95rem", color: "var(--color-navy)", margin: 0, lineHeight: 1.5, fontWeight: 700 }}>
-                "{insight.replace(/^"|"$/g, '')}"
+              <p style={{ fontSize: "0.95rem", color: "var(--color-navy)", margin: 0, lineHeight: 1.5, fontWeight: 600 }}>
+                &ldquo;
+                {parseInlineBold(insight.replace(/^"|"$/g, "")).map((seg, idx) =>
+                  seg.bold ? (
+                    <strong key={idx} style={{ fontWeight: 900 }}>
+                      {seg.text}
+                    </strong>
+                  ) : (
+                    <span key={idx}>{seg.text}</span>
+                  )
+                )}
+                &rdquo;
               </p>
             </div>
           </div>

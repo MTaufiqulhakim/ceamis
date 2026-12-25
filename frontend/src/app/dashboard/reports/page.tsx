@@ -15,6 +15,7 @@ import { useTransactions } from "@/context/TransactionContext";
 import { useUser } from "@/context/UserContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { translateCategoryName } from "@/lib/translateCategory";
+import { computeReportSummary, isDebtInflowCategory, isLoanOutflowCategory } from "@/lib/financialMetrics";
 import { useToast } from "@/components/ui/Toast";
 
 const MONTHS = [
@@ -83,19 +84,18 @@ export default function ReportsPage() {
     return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
   });
 
-  const income = filteredTransactions.filter(tx => tx.type === "pemasukan").reduce((sum, tx) => sum + tx.amount, 0);
-  const expense = filteredTransactions.filter(tx => tx.type === "pengeluaran").reduce((sum, tx) => sum + tx.amount, 0);
-  const savings = income - expense;
-  const savingsRate = income > 0 ? ((savings / income) * 100).toFixed(1) : "0";
+  const { income, expense, savings, savingsRate } = computeReportSummary(filteredTransactions);
 
-  // Category breakdown
+  // Category breakdown (excluding loan disbursements)
   const categoryMap = new Map<string, number>();
   const categoryColors = ["lime", "purple", "orange", "pink"];
   
-  filteredTransactions.filter(tx => tx.type === "pengeluaran").forEach(tx => {
-    const translatedName = translateCategoryName(tx.category, t);
-    categoryMap.set(translatedName, (categoryMap.get(translatedName) || 0) + tx.amount);
-  });
+  filteredTransactions
+    .filter(tx => tx.type === "pengeluaran" && !isLoanOutflowCategory(tx.category))
+    .forEach(tx => {
+      const translatedName = translateCategoryName(tx.category, t);
+      categoryMap.set(translatedName, (categoryMap.get(translatedName) || 0) + tx.amount);
+    });
 
   const CATEGORY_DATA = Array.from(categoryMap.entries()).map(([name, amount], index) => ({
     name,
@@ -104,12 +104,14 @@ export default function ReportsPage() {
     color: CATEGORY_COLORS[name] || categoryColors[index % categoryColors.length]
   })).sort((a, b) => b.amount - a.amount);
 
-  // Income category breakdown
+  // Income category breakdown (excluding borrowed debt proceeds)
   const incomeCategoryMap = new Map<string, number>();
-  filteredTransactions.filter(tx => tx.type === "pemasukan").forEach(tx => {
-    const translatedName = translateCategoryName(tx.category, t);
-    incomeCategoryMap.set(translatedName, (incomeCategoryMap.get(translatedName) || 0) + tx.amount);
-  });
+  filteredTransactions
+    .filter(tx => tx.type === "pemasukan" && !isDebtInflowCategory(tx.category))
+    .forEach(tx => {
+      const translatedName = translateCategoryName(tx.category, t);
+      incomeCategoryMap.set(translatedName, (incomeCategoryMap.get(translatedName) || 0) + tx.amount);
+    });
 
   const INCOME_CATEGORY_DATA = Array.from(incomeCategoryMap.entries()).map(([name, amount], index) => ({
     name,
